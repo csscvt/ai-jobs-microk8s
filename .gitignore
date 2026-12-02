@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# fichiers sensibles du cluster (ne jamais les publier)
+*kubeconfig*
+microk8s-config*.yaml
+*token*.txt
+
+# systeme
+.DS_Store
+Thumbs.db
