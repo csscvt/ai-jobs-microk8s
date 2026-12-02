@@ -1,0 +1,45 @@
+# Job : une tache qui tourne une fois puis s'arrete (verifie que le CSV est la et complet)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: csv-check
+  namespace: ai-jobs
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: check
+        image: localhost:32000/ai-jobs-dashboard:1.0
+        command: ["python", "-c"]
+        args:
+        - |
+          import pandas as pd
+          df = pd.read_csv('/app/data/ai_jobs_market_2025_2026.csv')
+          print('lignes, colonnes :', df.shape)
+          print('valeurs manquantes :', int(df.isna().sum().sum()))
+          assert len(df) == 1500, 'il manque des lignes !'
+          print('controle termine : CSV OK')
+---
+# CronJob : toutes les 5 minutes, on verifie que l'appli repond (via le nom du Service)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: health-report
+  namespace: ai-jobs
+spec:
+  schedule: "*/5 * * * *"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+          - name: curl
+            image: curlimages/curl:8.11.1
+            # correction : 5 s etait trop court (DNS lent sur nos VM -> "Resolving timed out")
+            # on laisse 15 s et on reessaie 2 fois avant de declarer une erreur
+            args: ["-fsS", "--max-time", "15", "--retry", "2", "--retry-delay", "3", "http://ai-jobs/health"]

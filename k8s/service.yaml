@@ -1,0 +1,15 @@
+# Service NodePort : l'appli est joignable sur le port 30080 de N'IMPORTE QUEL noeud
+# (Kubernetes renvoie ensuite vers un des 2 pods)
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-jobs
+  namespace: ai-jobs
+spec:
+  type: NodePort
+  selector: {app: ai-jobs}
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8000
+    nodePort: 30080

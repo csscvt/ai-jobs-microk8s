@@ -1,0 +1,18 @@
+# ConfigMap = config pas secrete (le titre du site)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ai-jobs-config
+  namespace: ai-jobs
+data:
+  APP_TITLE: "AI Jobs Market Dashboard"
+---
+# Secret = pour les trucs sensibles (ici juste un exemple, pas un vrai mot de passe)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ai-jobs-secret
+  namespace: ai-jobs
+type: Opaque
+stringData:
+  EXAMPLE_TOKEN: "change-me"

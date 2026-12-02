@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ titre }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+{# petit macro pour dessiner un graphique en barres en HTML/CSS (pas besoin d'internet) #}
+{% macro barres(items, suffixe='') -%}
+  {% set maxi = (items | map(attribute='value') | max) if items else 1 %}
+  {% for it in items %}
+  <div class="bar-ligne">
+    <span class="bar-label">{{ it.label }}</span>
+    <span class="bar-fond"><span class="bar" style="width: {{ (it.value / maxi * 100) | round(1) }}%"></span></span>
+    <span class="bar-val">{{ "{:,}".format(it.value).replace(",", " ") }}{{ suffixe }}</span>
+  </div>
+  {% else %}
+  <p class="vide">Pas de données pour ce filtre.</p>
+  {% endfor %}
+{%- endmacro %}
+
+<header>
+  <h1>{{ titre }}</h1>
+  <p class="sous-titre">Marché de l'emploi IA 2025-2026 · version {{ version }}</p>
+  <p class="qui">Réponse servie par le pod <b>{{ pod }}</b> sur le nœud <b>{{ node }}</b></p>
+</header>
+
+<main>
+  <form class="filtres" method="get">
+    <label>Pays
+      <select name="country">
+        <option value="">Tous</option>
+        {% for p in pays %}<option value="{{ p }}" {% if p == country %}selected{% endif %}>{{ p }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Catégorie
+      <select name="category">
+        <option value="">Toutes</option>
+        {% for c in categories %}<option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit">Filtrer</button>
+    <a href="/">Réinitialiser</a>
+  </form>
+
+  <section class="kpis">
+    <div class="kpi"><span>Offres</span><b>{{ k.jobs }}</b></div>
+    <div class="kpi"><span>Salaire moyen</span><b>{{ "{:,.0f} $".format(k.avg_salary).replace(",", " ") if k.avg_salary else "-" }}</b></div>
+    <div class="kpi"><span>Salaire médian</span><b>{{ "{:,.0f} $".format(k.median_salary).replace(",", " ") if k.median_salary else "-" }}</b></div>
+    <div class="kpi"><span>Score de demande</span><b>{{ k.demand_score if k.demand_score else "-" }}/100</b></div>
+    <div class="kpi"><span>Télétravail possible</span><b>{{ k.remote_pct if k.remote_pct is not none else "-" }} %</b></div>
+    <div class="kpi"><span>Rôles LLM</span><b>{{ k.llm_pct if k.llm_pct is not none else "-" }} %</b></div>
+    <div class="kpi nouveau"><span>Croissance demande / an</span><b>{{ "+" if k.growth_pct and k.growth_pct > 0 }}{{ k.growth_pct if k.growth_pct is not none else "-" }} %</b></div>
+  </section>
+
+  <section class="grille">
+    <div class="carte">
+      <h2>Offres par pays (top 10)</h2>
+      {{ barres(par_pays) }}
+    </div>
+    <div class="carte">
+      <h2>Salaire moyen par catégorie</h2>
+      {{ barres(par_cat, ' $') }}
+    </div>
+    <div class="carte">
+      <h2>Compétences les plus demandées</h2>
+      {{ barres(skills) }}
+    </div>
+    <div class="carte">
+      <h2>Rôles LLM vs autres</h2>
+      <table>
+        <tr><th></th><th>Offres</th><th>Salaire moyen</th></tr>
+        {% for l in llm %}
+        <tr><td>{{ l.label }}</td><td>{{ l.jobs }}</td>
+            <td>{{ "{:,} $".format(l.avg_salary).replace(",", " ") if l.avg_salary else "-" }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </section>
+
+  <section class="carte">
+    <h2>Les 15 offres les mieux payées</h2>
+    <div class="scroll">
+    <table>
+      <tr><th>Poste</th><th>Catégorie</th><th>Pays</th><th>Ville</th><th>Expérience</th><th>Remote</th><th>Salaire</th><th>Demande</th></tr>
+      {% for r in lignes %}
+      <tr>
+        <td>{{ r.job_title }}</td><td>{{ r.job_category }}</td><td>{{ r.country }}</td><td>{{ r.city }}</td>
+        <td>{{ r.experience_level }}</td><td>{{ r.remote_work }}</td>
+        <td>{{ "{:,.0f} $".format(r.annual_salary_usd).replace(",", " ") }}</td><td>{{ r.demand_score }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="vide">Aucune offre.</td></tr>
+      {% endfor %}
+    </table>
+    </div>
+  </section>
+</main>
+
+<footer>Projet fil rouge virtualisation · MicroK8s · <a href="/api/stats">/api/stats</a> · <a href="/health">/health</a></footer>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# un "dossier" a part dans le cluster pour ranger tout le projet
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ai-jobs

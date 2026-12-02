@@ -1,0 +1,19 @@
+# Ingress : acces par un nom (ai-jobs.local) au lieu d'un port
+# MicroK8s 1.35 utilise Traefik, la classe "public" existe bien
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ai-jobs
+  namespace: ai-jobs
+spec:
+  ingressClassName: public
+  rules:
+  - host: ai-jobs.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: ai-jobs
+            port: {number: 80}

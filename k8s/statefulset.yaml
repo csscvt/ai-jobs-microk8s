@@ -1,0 +1,47 @@
+# Redis de demo : un StatefulSet = un pod avec un nom fixe (redis-demo-0)
+# et son propre disque (PVC) qui le suit meme s'il est recree
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-demo
+  namespace: ai-jobs
+spec:
+  clusterIP: None          # service "headless" : donne un nom DNS stable au pod
+  selector: {app: redis-demo}
+  ports:
+  - port: 6379
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-demo
+  namespace: ai-jobs
+spec:
+  serviceName: redis-demo
+  replicas: 1
+  selector:
+    matchLabels: {app: redis-demo}
+  template:
+    metadata:
+      labels: {app: redis-demo}
+    spec:
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        args: ["--appendonly", "yes"]   # redis ecrit ses donnees sur le disque /data
+        ports:
+        - containerPort: 6379
+        resources:
+          requests: {cpu: 20m, memory: 32Mi}
+          limits: {cpu: 200m, memory: 128Mi}
+        volumeMounts:
+        - name: data
+          mountPath: /data
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: [ReadWriteOnce]
+      resources:
+        requests:
+          storage: 512Mi

@@ -1,0 +1,57 @@
+# Deployment : on veut 2 copies de l'appli, une sur chaque worker
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-jobs
+  namespace: ai-jobs
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1   # pendant une mise a jour on accepte d'avoir 1 pod en moins
+      maxSurge: 0         # et pas de pod en plus (on n'a que 2 workers)
+  selector:
+    matchLabels: {app: ai-jobs}
+  template:
+    metadata:
+      labels: {app: ai-jobs}
+    spec:
+      # seulement sur les noeuds avec le label role=app-worker (donc pas le master)
+      nodeSelector:
+        role: app-worker
+      # interdit de mettre 2 pods ai-jobs sur le meme noeud
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels: {app: ai-jobs}
+            topologyKey: kubernetes.io/hostname
+      containers:
+      - name: web
+        image: localhost:32000/ai-jobs-dashboard:1.0
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+        envFrom:
+        - configMapRef: {name: ai-jobs-config}
+        - secretRef: {name: ai-jobs-secret}
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef: {fieldPath: metadata.name}
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef: {fieldPath: spec.nodeName}
+        resources:
+          requests: {cpu: 50m, memory: 64Mi}
+          limits: {cpu: 300m, memory: 256Mi}
+        # readiness : le pod recoit du trafic seulement quand /health repond
+        readinessProbe:
+          httpGet: {path: /health, port: 8000}
+          periodSeconds: 5
+        # liveness : si /health ne repond plus, Kubernetes redemarre le conteneur
+        livenessProbe:
+          httpGet: {path: /health, port: 8000}
+          initialDelaySeconds: 10
+          periodSeconds: 10
