@@ -2,7 +2,7 @@
 
 Projet fil rouge du cours de virtualisation et conteneurisation (TD406), réalisé en binôme par **Manal Oumlil** et **Cassandre Canvot**.
 
-L'idée : monter un petit cluster Kubernetes (MicroK8s) avec 3 VM VirtualBox, puis y faire tourner un dashboard web qui analyse un fichier CSV sur le marché de l'emploi dans l'IA (1500 offres, 2025-2026). L'appli tourne en 2 copies, une sur chaque worker, pour continuer à répondre si un worker tombe.
+L'idée : monter un petit cluster Kubernetes avec 3 VM VirtualBox, puis y faire tourner un dashboard web qui analyse un fichier CSV sur le marché de l'emploi dans l'IA. L'appli tourne en 2 copies, une sur chaque worker, pour continuer à répondre si un worker tombe.
 
 ![Architecture](https://img.shields.io/badge/cluster-1%20master%20%2B%202%20workers-44546A) ![MicroK8s](https://img.shields.io/badge/MicroK8s-1.35-orange) ![Python](https://img.shields.io/badge/Python-3.12-blue) ![Flask](https://img.shields.io/badge/Flask-3-lightgrey)
 
